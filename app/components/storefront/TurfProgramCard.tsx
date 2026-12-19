@@ -7,11 +7,13 @@ export function TurfProgramCard({
   price,
   features,
   featured = false,
+  href = "/contact",
 }: {
   name: string;
   price: number;
   features: string[];
   featured?: boolean;
+  href?: string;
 }) {
   return (
     <article
@@ -38,7 +40,7 @@ export function TurfProgramCard({
           </li>
         ))}
       </ul>
-      <LinkButton href="/contact" variant="primary" size="md" className="mt-8 w-full">
+      <LinkButton href={href} variant="primary" size="md" className="mt-8 w-full">
         Get a Free Quote
       </LinkButton>
     </article>

@@ -48,7 +48,7 @@ export const termsOfServiceHtml = `
 <p>We perform the work named in your quote. Work that is not named is not included. If the property differs from what was quoted, we will confirm changes with you before proceeding.</p>
 
 <h2>Scheduling and cancellation</h2>
-<p>Most new jobs start within a few days, subject to weather and route capacity. You may cancel anytime — Yearwise does not require a long-term contract. Year-round plan customers receive the discount and scheduling priority described when they enroll.</p>
+<p>Most new jobs start within a few days, subject to weather and route capacity. You may cancel anytime. Yearwise does not require a long-term contract. Year-round plan customers receive the discount and scheduling priority described when they enroll.</p>
 
 <h2>Snow plans</h2>
 <p>Season snow packages are priced for the season and driveway size named in the quote. Automatic visits after significant snowfall follow the plan you booked. Add-ons (sidewalks, stairs, salting, and similar) are only included when quoted.</p>

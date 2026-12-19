@@ -1,97 +1,67 @@
 import { useEffect, useRef } from "react";
 
+const EASE_OUT_STRONG = "cubic-bezier(0.215, 0.61, 0.355, 1)";
+const EASE_OUT = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
+
 export function useHomeMotion() {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    let revert: (() => void) | undefined;
-    let alive = true;
+    const animations: Animation[] = [];
 
-    void import("../../lib/gsap.client").then(({ gsap, ensureGsap, prefersReducedMotion }) => {
-      if (!alive || prefersReducedMotion()) return;
-      ensureGsap();
+    // ── Hero text entrance ──
+    root.querySelectorAll<HTMLElement>("[data-hero]").forEach((el, i) => {
+      animations.push(
+        el.animate(
+          [{ opacity: 0, transform: "translateY(30px)" }, { opacity: 1, transform: "none" }],
+          { duration: 900, delay: i * 100, easing: EASE_OUT_STRONG, fill: "backwards" },
+        ),
+      );
+    });
 
-      const ctx = gsap.context(() => {
-        // ── Hero text entrance ──
-        gsap.from(root.querySelectorAll("[data-hero]"), {
-          y: 30,
-          opacity: 0,
-          duration: 0.9,
-          stagger: 0.1,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-        });
+    // ── Hero photo scale entrance ──
+    const heroPhoto = root.querySelector<HTMLElement>("[data-hero-photo]");
+    if (heroPhoto) {
+      animations.push(
+        heroPhoto.animate([{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1600, easing: EASE_OUT }),
+      );
+    }
 
-        // ── Hero photo scale entrance ──
-        const heroPhoto = root.querySelector("[data-hero-photo]");
-        if (heroPhoto) {
-          gsap.from(heroPhoto, {
-            scale: 1.12,
-            duration: 1.6,
-            ease: "power2.out",
-            clearProps: "transform",
-          });
+    // ── Scroll reveal for all [data-reveal] ──
+    const reveal = (el: HTMLElement) => {
+      el.style.removeProperty("opacity");
+      animations.push(
+        el.animate(
+          [{ opacity: 0, transform: "translateY(36px)" }, { opacity: 1, transform: "none" }],
+          { duration: 850, easing: EASE_OUT },
+        ),
+      );
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          observer.unobserve(entry.target);
+          reveal(entry.target as HTMLElement);
         }
-
-        // ── Floating service cards ──
-        gsap.to(root.querySelectorAll("[data-float]"), {
-          y: -14,
-          duration: 3,
-          ease: "sine.inOut",
-          yoyo: true,
-          repeat: -1,
-          stagger: { each: 0.5 },
-        });
-
-        // ── Counter animations ──
-        root.querySelectorAll("[data-counter]").forEach((el) => {
-          const target = parseInt(el.getAttribute("data-target") ?? "0", 10);
-          const suffix = el.getAttribute("data-suffix") ?? "";
-          const obj = { val: 0 };
-
-          gsap.to(obj, {
-            val: target,
-            duration: 2.2,
-            ease: "power2.out",
-            snap: { val: 1 },
-            scrollTrigger: {
-              trigger: el,
-              start: "top 92%",
-              once: true,
-            },
-            onUpdate: () => {
-              (el as HTMLElement).textContent = Math.round(obj.val) + suffix;
-            },
-          });
-        });
-
-        // ── Scroll reveal for all [data-reveal] ──
-        root.querySelectorAll("[data-reveal]").forEach((el) => {
-          gsap.from(el, {
-            y: 36,
-            opacity: 0,
-            duration: 0.85,
-            ease: "power2.out",
-            immediateRender: false,
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: el,
-              start: "top 88%",
-              once: true,
-            },
-          });
-        });
-      }, root);
-
-      revert = () => ctx.revert();
+      },
+      // Huge top margin so sections skipped by a fast scroll or jump still count as revealed.
+      { rootMargin: "100000px 0px -12% 0px" },
+    );
+    const revealEls = root.querySelectorAll<HTMLElement>("[data-reveal]");
+    revealEls.forEach((el) => {
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.88) return;
+      el.style.opacity = "0";
+      observer.observe(el);
     });
 
     return () => {
-      alive = false;
-      revert?.();
+      observer.disconnect();
+      animations.forEach((a) => a.cancel());
+      revealEls.forEach((el) => el.style.removeProperty("opacity"));
     };
   }, []);
 

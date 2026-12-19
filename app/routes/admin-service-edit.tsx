@@ -4,6 +4,7 @@ import { ImageDropzone } from "../components/admin/ImageDropzone";
 import { Button } from "../components/ui/Button";
 import { Input, Textarea } from "../components/ui/Input";
 import { db } from "../db.server";
+import { clearsContentCache } from "../lib/content.server";
 import { asPublicId, mediaUrl } from "../lib/media";
 import { presentService } from "../lib/service-record";
 import { requireAdmin } from "../lib/session.server";
@@ -41,7 +42,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   };
 }
 
-export async function action({ request, params }: ActionFunctionArgs) {
+export const action = clearsContentCache(saveService);
+
+async function saveService({ request, params }: ActionFunctionArgs) {
   await requireAdmin(request);
   const existing = await db.service.findUnique({ where: { id: params.id } });
   if (!existing) throw data("Not found", { status: 404 });

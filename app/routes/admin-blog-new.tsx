@@ -1,5 +1,6 @@
 import { slugify } from "../lib/utils";
 import { db } from "../db.server";
+import { requireAdmin } from "../lib/session.server";
 import { redirect, Form } from "react-router";
 import { Input, Textarea, Select } from "../components/ui/Input";
 import { Button } from "../components/ui/Button";
@@ -7,6 +8,7 @@ import { Button } from "../components/ui/Button";
 async function action$3({
   request
 }) {
+  await requireAdmin(request);
   const formData = await request.formData();
   const title = String(formData.get("title") ?? "").trim();
   const slug = slugify(String(formData.get("slug") ?? title));

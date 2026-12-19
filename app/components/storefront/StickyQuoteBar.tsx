@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
-/** Mobile quote bar — hidden while the service hero is on screen. */
+/** Mobile quote bar, hidden while the service hero is on screen. */
 export function StickyQuoteBar({ phone, tel }: { phone: string; tel: string }) {
   const [show, setShow] = useState(false);
 

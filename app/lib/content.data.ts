@@ -16,7 +16,7 @@ export function parseDiscountPercent(value: unknown): number {
   return Math.min(100, Math.max(0, Math.round(raw)));
 }
 
-/** Safe for client and server — formats e.g. 10 → "10%". */
+/** Safe for client and server; formats e.g. 10 → "10%". */
 export function discountLabel(percent: number): string {
   return `${parseDiscountPercent(percent)}%`;
 }
@@ -24,40 +24,40 @@ export var defaultServices = [{
   id: "seed-lawn",
   slug: "lawn-care",
   name: "Lawn Care",
-  shortDescription: "Weekly or bi-weekly mowing, turf programs, and seasonal cleanups — one insured Thunder Bay crew.",
+  shortDescription: "Weekly or bi-weekly mowing, turf programs, and seasonal cleanups. One insured Thunder Bay crew.",
   description: "Mowing plans from $140/month (based on 2,500 sq. ft.), one-time cuts from $50+, and turf care programs with aeration, fertilization, and overseeding. Spring and fall cleanups and yard extras quoted per property.",
   startingPrice: 50,
   heroImage: servicePhoto("lawn-care", "hero").id,
   cardImage: servicePhoto("lawn-care", "card").id,
   sortOrder: 0,
-  seoTitle: "Lawn Care Thunder Bay — From $140/mo | Yearwise",
+  seoTitle: "Lawn Care Thunder Bay | From $140/mo | Yearwise",
   seoDescription:
     "Yearwise lawn care in Thunder Bay: bi-weekly from $140/mo, weekly $199/mo (2,500 sq. ft.), one-time cuts from $50+. Insured local crew. Free quote.",
 }, {
   id: "seed-snow",
   slug: "snow-removal",
   name: "Snow Removal",
-  shortDescription: "Season driveway clearing after every 5 cm of snow. No calling after each storm.",
-  description: "Once you are on the snow plan, we come out after every snowfall of 5 cm or more. Driveway cleared and de-iced for the season, priced by driveway size.",
+  shortDescription: "Season driveway clearing after every 2 inches of snow. No calling after each storm.",
+  description: "Once you are on the snow plan, we come out after every snowfall of 2 inches or more. Driveway cleared and de-iced for the season, priced by driveway size.",
   startingPrice: 549,
   heroImage: servicePhoto("snow-removal", "hero").id,
   cardImage: servicePhoto("snow-removal", "card").id,
   sortOrder: 1,
-  seoTitle: "Snow Removal Thunder Bay — From $549/season | Yearwise",
+  seoTitle: "Snow Removal Thunder Bay | From $549/season | Yearwise",
   seoDescription:
-    "Yearwise snow removal in Thunder Bay: automatic driveway clearing after 5 cm+ snow. Season packages from $549 + tax. Free quote.",
+    "Yearwise snow removal in Thunder Bay: automatic driveway clearing after 2+ inches of snow. Season packages from $549 + tax. Free quote.",
 }, {
   id: "seed-junk",
   slug: "junk-removal",
   name: "Junk Removal",
   shortDescription: "You point, we load, we haul, we dump. That simple.",
-  description: "Old furniture, appliances, yard waste, construction debris, electronics, mattresses, hot tubs, sheds — if you can point at it, we can haul it. We recycle and donate whenever possible.",
+  description: "Old furniture, appliances, yard waste, construction debris, electronics, mattresses, hot tubs, sheds. If you can point at it, we can haul it. We recycle and donate whenever possible.",
   startingPrice: 99,
   heroImage: servicePhoto("junk-removal", "hero").id,
   cardImage: servicePhoto("junk-removal", "card").id,
   sortOrder: 2,
   seoTitle: "Junk Removal Thunder Bay | Yearwise Services",
-  seoDescription: "Same-day junk hauling in Thunder Bay from $99. Furniture, appliances, yard waste, and more — insured crew, fair quotes."
+  seoDescription: "Same-day junk hauling in Thunder Bay from $99. Furniture, appliances, yard waste, and more. Insured crew, fair quotes."
 }];
 
 export const defaultSnowPricing: SnowPricing = {
@@ -213,7 +213,7 @@ export const defaultLawnPricing: LawnPricing = {
 export var defaultFaqs = [{
   id: "faq-1",
   question: "What areas in Thunder Bay do you serve?",
-  answer: "We serve all of Thunder Bay and surrounding communities including Northwood, Current River, Westfort, Intercity, McIntyre, Neebing, Kakabeka Falls, Murillo, and Shuniah. Not sure if you're in our service area? Give us a call — we'll let you know right away.",
+  answer: "We serve all of Thunder Bay and surrounding communities including Northwood, Current River, Westfort, Intercity, McIntyre, Neebing, Kakabeka Falls, Murillo, and Shuniah. Not sure if you're in our service area? Give us a call and we'll let you know right away.",
   sortOrder: 0
 }, {
   id: "faq-2",
@@ -227,13 +227,13 @@ export var defaultFaqs = [{
   sortOrder: 2
 }, {
   id: "faq-4",
-  question: "How does snow removal work — do I have to call every time?",
-  answer: "Nope. Once you're on our snow removal plan, we automatically come out after every significant snowfall (5cm+). You wake up, your driveway is cleared and de-iced. That's it.",
+  question: "How does snow removal work? Do I have to call every time?",
+  answer: "Nope. Once you're on our snow removal plan, we automatically come out after every significant snowfall (2+ inches). You wake up, your driveway is cleared and de-iced. That's it.",
   sortOrder: 3
 }, {
   id: "faq-5",
   question: "What can you haul away with junk removal?",
-  answer: "Almost anything — old furniture, appliances, yard waste, construction debris, electronics, mattresses, hot tubs, sheds. If you can point at it, we can haul it. The only exceptions are hazardous materials like paint, chemicals, and asbestos. We recycle and donate whenever possible.",
+  answer: "Almost anything: old furniture, appliances, yard waste, construction debris, electronics, mattresses, hot tubs, sheds. If you can point at it, we can haul it. The only exceptions are hazardous materials like chemicals and asbestos. We recycle and donate whenever possible.",
   sortOrder: 4
 }, {
   id: "faq-6",

@@ -1,8 +1,12 @@
 import { db } from "../db.server";
 import { LinkButton } from "../components/ui/Button";
 import { Link } from "react-router";
+import { requireAdmin } from "../lib/session.server";
 
-async function loader$4({}) {
+async function loader$4({
+  request
+}) {
+  await requireAdmin(request);
   return {
     posts: await db.blogPost.findMany({
       orderBy: {

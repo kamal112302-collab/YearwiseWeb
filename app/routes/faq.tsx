@@ -9,7 +9,7 @@ const groupOrder = ["Getting started", "Snow", "Junk", "Pricing"] as const;
 
 function groupFor(question: string) {
   if (/snow/i.test(question)) return "Snow";
-  if (/haul|junk|paint/i.test(question)) return "Junk";
+  if (/haul|junk/i.test(question)) return "Junk";
   if (/contract|cost|price|\$140|mowing|bundle/i.test(question)) return "Pricing";
   return "Getting started";
 }
@@ -21,7 +21,7 @@ async function loader() {
 
 function meta() {
   return buildMeta({
-    title: "FAQ — Yearwise Services Thunder Bay",
+    title: "FAQ | Yearwise Services Thunder Bay",
     description: "Answers about service areas, contracts, snow removal plans, junk hauling, and how fast Yearwise can start in Thunder Bay.",
     path: "/faq"
   });

@@ -1,5 +1,7 @@
 import { db } from "../db.server";
 import { defaultSettings } from "../lib/content.data";
+import { clearsContentCache } from "../lib/content.server";
+import { requireAdmin } from "../lib/session.server";
 import { Form, useActionData } from "react-router";
 import { Input, Textarea } from "../components/ui/Input";
 import { Button } from "../components/ui/Button";
@@ -25,13 +27,17 @@ async function getSettingsMap() {
   };
 }
 
-async function loader() {
+async function loader({ request }: { request: Request }) {
+  await requireAdmin(request);
   return {
     settings: await getSettingsMap(),
   };
 }
 
-async function action({ request }: { request: Request }) {
+const action = clearsContentCache(saveSettings);
+
+async function saveSettings({ request }: { request: Request }) {
+  await requireAdmin(request);
   const formData = await request.formData();
   for (const key of ["phone", "email", "promoBanner", "businessHours", "address"] as const) {
     const value = String(formData.get(key) ?? "");

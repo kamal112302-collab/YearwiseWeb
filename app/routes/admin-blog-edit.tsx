@@ -1,12 +1,15 @@
 import { db } from "../db.server";
+import { requireAdmin } from "../lib/session.server";
 import { data, Form } from "react-router";
 import { slugify } from "../lib/utils";
 import { Input, Textarea, Select } from "../components/ui/Input";
 import { Button } from "../components/ui/Button";
 
 async function loader$3({
+  request,
   params
 }) {
+  await requireAdmin(request);
   const post = await db.blogPost.findUnique({
     where: {
       id: params.id
@@ -23,6 +26,7 @@ async function action$2({
   request,
   params
 }) {
+  await requireAdmin(request);
   const formData = await request.formData();
   const title = String(formData.get("title") ?? "").trim();
   const status = formData.get("status") === "published" ? "published" : "draft";

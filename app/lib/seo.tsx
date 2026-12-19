@@ -119,7 +119,7 @@ export function localBusinessJsonLd(settings) {
     url: appUrl,
     logo: `${appUrl}/brand/logo-mark.png`,
     image: `${appUrl}/brand/logo-mark.png`,
-    description: "One crew for every season in Thunder Bay — lawn care, snow removal, and junk hauling. Licensed and insured.",
+    description: "One crew for every season in Thunder Bay: lawn care, snow removal, and junk hauling. Licensed and insured.",
     telephone: phone,
     email: settings.email,
     address: {
@@ -323,7 +323,7 @@ export function JsonLd({
   data
 }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{
-    __html: JSON.stringify(data)
+    __html: JSON.stringify(data).replace(/</g, "\\u003c")
   }} />;
 }
 
