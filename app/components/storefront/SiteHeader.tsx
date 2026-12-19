@@ -48,7 +48,7 @@ export function SiteHeader({ phone }: { phone: string }) {
           />
         </Link>
 
-        {/* Desktop Nav — centered */}
+        {/* Desktop Nav, centered */}
         <nav className="hidden items-center gap-8 lg:flex" aria-label="Main">
           {links.map((link) => (
             <NavLink
@@ -168,7 +168,7 @@ export function SiteFooter({ phone, email }: { phone: string; email: string }) {
         <div>
           <img src="/brand/logo-horizontal-light.png" alt="Yearwise Services" width={1003} height={224} className="h-14 w-auto" />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            One insured crew for lawn care, snow removal, and junk hauling in Thunder Bay. Same number, every season.
+            One insured crew for lawn care, snow removal, and junk hauling in Thunder Bay. One crew, every season. Zero hassle.
           </p>
         </div>
         <div>

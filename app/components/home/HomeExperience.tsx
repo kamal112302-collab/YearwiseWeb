@@ -1,11 +1,16 @@
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 import { defaultFaqs, googleRating, googleReviewsUrl, reviews } from "~/lib/content.data";
-import { comparisons, heroVideo, mediaUrl, photos, videoUrl } from "~/lib/media";
+import { comparisons, heroVideo, mediaSrcSet, mediaUrl, photos, videoUrl } from "~/lib/media";
 import { BeforeAfter } from "~/components/storefront/BeforeAfter";
 import { ExpandingCards } from "~/components/ui/expanding-cards";
+import { FrostOverlay } from "~/components/ui/frost-overlay";
 import { SeasonPackageCard } from "~/components/ui/season-package-card";
+import { TimelineScrubber, type TimelineStop } from "~/components/ui/timeline-scrubber";
 import { servicePageCopy } from "~/lib/service-pages";
+import { quoteHref } from "~/lib/quote-link";
+import { extraServicePath } from "~/lib/extra-service-pages";
 import { formatCurrency } from "~/lib/utils";
 import type { ServiceRecord, SnowPricing } from "~/lib/content.types";
 import { GoogleReviews } from "./GoogleReviews";
@@ -13,17 +18,70 @@ import { useHomeMotion } from "./useHomeMotion";
 
 const seasonCardImages = [photos.snowNight, photos.snowAction, photos.snowStorm] as const;
 
+const unsplash = (id: string, width: number) =>
+  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=70`;
+
+const seasonPhoto = (id: string) => ({
+  src: unsplash(id, 1400),
+  srcSet: [640, 960, 1400].map((width) => `${unsplash(id, width)} ${width}w`).join(", "),
+});
+
+const seasonStops: TimelineStop[] = [
+  { month: 0, ...seasonPhoto("1576029765637-2931132ba2d4"), title: "Driveways cleared after every 2 inches", value: -21, valueSuffix: "°", valueLabel: "Average low" },
+  { month: 3, ...seasonPhoto("1734079692160-fcbe4be6ab96"), title: "Spring cleanup clears the winter mess", value: 9, valueSuffix: "°", valueLabel: "Average high" },
+  { month: 6, ...seasonPhoto("1734303023491-db8037a21f09"), title: "Weekly cuts through the long evenings", value: 24, valueSuffix: "°", valueLabel: "Average high" },
+  { month: 9, ...seasonPhoto("1733286125300-b4c5563295ad"), title: "Leaves cleared and hauled away", value: 10, valueSuffix: "°", valueLabel: "Average high" },
+  { month: 11, ...seasonPhoto("1664289342468-fa99588e60b8"), title: "Lights up, snow plan on", value: -17, valueSuffix: "°", valueLabel: "Average low" },
+];
+
 const quoteClass =
   "inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-green px-6 text-sm font-semibold text-white hover:bg-brand-green-deep transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green focus-visible:ring-offset-2";
 
 const proof = ["Insured crew", "Quote before work", "Cancel anytime", "Thunder Bay only"];
 
 const steps = [
-  { title: "Free quote", body: "Call Marcus or Lisa, or send the form. Most quotes take a few minutes." },
-  { title: "We book the visit", body: "Most new jobs start within a few days. Snow customers are automatic after 5 cm." },
+  { title: "Free quote", body: "Call us, or send the form. Most quotes take a few minutes." },
+  { title: "We book the visit", body: "Most new jobs start within a few days. Snow customers are automatic after 2 inches." },
   { title: "We do the job", body: "Lawn, snow, or junk. One insured crew." },
   { title: "Handshake", body: "Not happy? We make it right. No long-term contract. We earn the next visit." },
 ];
+
+const cleanupVisit = {
+  id: "spring-fall-cleanup",
+  title: "Spring & Fall Cleanup",
+  steps: ["Send photos or book a walk-through", "We rake, clear beds, and prune", "Leaves and debris hauled away", "Quoted per property"],
+};
+
+/** Poster paints first; the video is chosen after hydration so phones get the small file and data savers get none. */
+function HeroVideo() {
+  const [src, setSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const wide = window.matchMedia("(min-width: 768px)").matches;
+    const load = () =>
+      setSrc(wide ? videoUrl(heroVideo.id, 1600) : videoUrl(heroVideo.id, 720).replace("q_auto:eco", "q_auto:low"));
+    if (document.readyState === "complete") load();
+    else window.addEventListener("load", load, { once: true });
+    return () => window.removeEventListener("load", load);
+  }, []);
+
+  if (!src) return null;
+  return (
+    <video
+      key={src}
+      src={src}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      aria-hidden
+      className="absolute inset-0 h-full w-full object-cover object-center"
+    />
+  );
+}
 
 const homeFaqs = ["faq-1", "faq-4", "faq-5"]
   .map((id) => defaultFaqs.find((faq) => faq.id === id))
@@ -51,23 +109,24 @@ export function HomeExperience({
   const junk = bySlug("junk-removal");
   const priced = [lawn, snow, junk].filter((service): service is ServiceRecord => Boolean(service));
   const snowFrom = snowPricing.tiers[0]?.price ?? snow?.startingPrice ?? 549;
+  const featuredSnowIndex = snowPricing.tiers.length === 1 ? 0 : 1;
+  const [activeSnowCard, setActiveSnowCard] = useState(featuredSnowIndex);
 
   return (
     <div ref={rootRef} className="bg-brand-surface">
       <section className="relative flex min-h-[92vh] items-center overflow-hidden bg-brand-navy">
-        <div className="absolute inset-0">
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            poster={mediaUrl(heroVideo.poster, 1600)}
+        <div className="absolute inset-0" data-hero-photo>
+          <img
+            src={mediaUrl(heroVideo.poster, 1080)}
+            srcSet={mediaSrcSet(heroVideo.poster, [640, 1080, 1600])}
+            sizes="100vw"
+            alt=""
+            aria-hidden
+            fetchPriority="high"
+            decoding="async"
             className="absolute inset-0 h-full w-full object-cover object-center"
-            data-hero-photo
-          >
-            <source src={videoUrl(heroVideo.id, 1600)} type="video/mp4" />
-          </video>
+          />
+          <HeroVideo />
         </div>
 
         <div className="absolute inset-0 z-10 bg-gradient-to-r from-brand-navy/95 via-brand-navy/55 via-45% to-transparent" />
@@ -143,6 +202,23 @@ export function HomeExperience({
         </div>
       </section>
 
+      <section aria-labelledby="seasons-heading" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
+        <div data-reveal className="max-w-2xl">
+          <p className="text-sm text-brand-green-deep">Our seasons</p>
+          <h2 id="seasons-heading" className="display mt-2 text-3xl sm:text-4xl">
+            One crew through every Thunder Bay season.
+          </h2>
+        </div>
+        <div data-reveal className="mt-8">
+          <TimelineScrubber
+            stops={seasonStops}
+            heading="A year with Yearwise"
+            autoPlay={5000}
+            className="rounded-none border-0 bg-transparent p-0 md:p-0"
+          />
+        </div>
+      </section>
+
       <section aria-labelledby="snow-plan-heading" className="relative overflow-hidden bg-brand-navy text-white">
         {(snow?.cardImage || snow?.heroImage) ? (
           <>
@@ -157,21 +233,30 @@ export function HomeExperience({
             <div className="absolute inset-0 bg-gradient-to-b from-brand-navy/80 via-brand-navy/92 to-brand-navy" />
           </>
         ) : null}
+        <FrostOverlay reach={0.36} className="opacity-80" />
 
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="max-w-2xl">
-            <p className="text-sm text-white/70">Thunder Bay · automatic after 5 cm</p>
+            <p className="text-sm text-white/70">Thunder Bay · automatic after 2 inches</p>
             <h2 id="snow-plan-heading" className="mt-3 font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
               Snow removal for the season.
             </h2>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
-              Book the driveway once. The crew comes after every 5 cm — no calling after each storm. Season prices below are before tax; the quote confirms the size.
+              Book the driveway once. The crew comes after every 2 inches. No calling after each storm. Season prices below are before tax; the quote confirms the size.
             </p>
           </div>
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-3">
+          <div
+            className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            onMouseLeave={() => setActiveSnowCard(featuredSnowIndex)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setActiveSnowCard(featuredSnowIndex);
+              }
+            }}
+          >
             {snowPricing.tiers.map((tier, index) => {
-              const featured = index === 1 || (snowPricing.tiers.length === 1 && index === 0);
+              const featured = index === featuredSnowIndex;
               const shot = seasonCardImages[index % seasonCardImages.length];
               return (
                 <SeasonPackageCard
@@ -181,11 +266,26 @@ export function HomeExperience({
                   priceLabel={formatCurrency(tier.price)}
                   priceNote="+ tax / season"
                   imageUrl={mediaUrl(shot.id, 900)}
-                  href="/contact"
+                  href={quoteHref("snow-removal", tier.id)}
                   featured={featured}
+                  active={activeSnowCard === index}
+                  onActivate={() => setActiveSnowCard(index)}
                 />
               );
             })}
+            <SeasonPackageCard
+              title="Custom plan"
+              subtitle="Bigger or unusual property?"
+              priceLabel="Quote"
+              priceNote="+ tax"
+              highlights={["Long driveways", "walkways", "add-ons in one price"]}
+              imageUrl={mediaUrl(photos.snowPlow.id, 900)}
+              href={quoteHref("snow-removal", "custom")}
+              ctaLabel="Build my plan"
+              custom
+              active={activeSnowCard === snowPricing.tiers.length}
+              onActivate={() => setActiveSnowCard(snowPricing.tiers.length)}
+            />
           </div>
 
           {snowPricing.earlyBird.active ? (
@@ -202,7 +302,7 @@ export function HomeExperience({
             <div>
               <h3 className="text-xl font-semibold text-white">Add-ons</h3>
               <p className="mt-2 max-w-md text-sm text-white/70">
-                Quoted with the driveway — not guessed from this page.
+                Quoted with the driveway, not guessed from this page.
               </p>
               <ul className="mt-6 divide-y divide-white/15 border-y border-white/15">
                 {snowPricing.addOns.map((addOn) => (
@@ -217,7 +317,7 @@ export function HomeExperience({
             </div>
 
             <div className="flex flex-col justify-end gap-4">
-              <Link to="/contact" className={quoteClass}>
+              <Link to={quoteHref("snow-removal")} className={quoteClass}>
                 Book a snow plan <ArrowRight className="size-4" aria-hidden />
               </Link>
               <a
@@ -278,12 +378,12 @@ export function HomeExperience({
               See the difference a cleanup makes.
             </h2>
             <p className="mt-4 max-w-md text-base leading-relaxed text-brand-navy/80">
-              Cedar needles, moss, and months of debris turned a side path into a mess. One visit cleared the pavers and opened the walkway again — the kind of before-and-after we leave on lawns, driveways, and junk piles across the city.
+              Cedar needles, moss, and months of debris turned a side path into a mess. One visit cleared the pavers and opened the walkway again. It's the kind of before-and-after we leave on lawns, driveways, and junk piles across the city.
             </p>
             <ul className="mt-6 flex flex-col gap-2 text-sm text-brand-navy">
               <li>Fall cleanup and debris haul-away</li>
               <li>Paths, beds, and edges left usable</li>
-              <li>Quote before work — no surprises</li>
+              <li>Quote before work, no surprises</li>
             </ul>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link to="/contact" className={quoteClass}>
@@ -328,30 +428,57 @@ export function HomeExperience({
             defaultId="snow-removal"
             items={services
               .filter((service) => servicePageCopy[service.slug])
-              .map((service) => ({
-                id: service.slug,
-                title: service.name,
-                imageUrl: mediaUrl(service.cardImage || service.heroImage || photos.lawnStriped.id, 1200),
-              }))}
+              .flatMap((service) => {
+                const card = {
+                  id: service.slug,
+                  title: service.name,
+                  imageUrl: mediaUrl(service.cardImage || service.heroImage || photos.lawnStriped.id, 1200),
+                };
+                if (service.slug !== "lawn-care") return [card];
+                return [
+                  card,
+                  { id: cleanupVisit.id, title: cleanupVisit.title, imageUrl: mediaUrl(photos.lawnFallCleanup.id, 1200) },
+                ];
+              })}
             renderExpanded={(item) => {
-              const copy = servicePageCopy[item.id];
-              if (!copy) return null;
+              const isCleanup = item.id === cleanupVisit.id;
+              const stepTitles = isCleanup
+                ? cleanupVisit.steps
+                : servicePageCopy[item.id]?.steps.map((step) => step.title);
+              if (!stepTitles) return null;
               return (
                 <div className="text-white">
                   <h3 className="text-2xl font-semibold sm:text-3xl">{item.title}</h3>
                   <ol className="mt-5 flex flex-col gap-2.5">
-                    {copy.steps.map((step, index) => (
-                      <li key={step.title} className="text-base font-medium text-white/90">
-                        <span className="text-brand-mint">{index + 1}.</span> {step.title}
+                    {stepTitles.map((title, index) => (
+                      <li key={title} className="text-base font-medium text-white/90">
+                        <span className="text-brand-mint">{index + 1}.</span> {title}
                       </li>
                     ))}
                   </ol>
-                  <Link
-                    to={`/services/${item.id}`}
-                    className="mt-6 inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-mint hover:underline"
-                  >
-                    Service details <ArrowRight className="ml-1 size-4" aria-hidden />
-                  </Link>
+                  {isCleanup ? (
+                    <div className="mt-6 flex flex-wrap gap-x-6">
+                      <Link
+                        to={extraServicePath("spring-cleanup")}
+                        className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-mint hover:underline"
+                      >
+                        Spring cleanup <ArrowRight className="ml-1 size-4" aria-hidden />
+                      </Link>
+                      <Link
+                        to={extraServicePath("fall-cleanup")}
+                        className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-mint hover:underline"
+                      >
+                        Fall cleanup <ArrowRight className="ml-1 size-4" aria-hidden />
+                      </Link>
+                    </div>
+                  ) : (
+                    <Link
+                      to={`/services/${item.id}`}
+                      className="mt-6 inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-mint hover:underline"
+                    >
+                      Service details <ArrowRight className="ml-1 size-4" aria-hidden />
+                    </Link>
+                  )}
                 </div>
               );
             }}
@@ -436,7 +563,7 @@ export function HomeExperience({
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1.2fr_auto] lg:px-8 lg:py-24">
           <div>
             <h2 className="font-display text-3xl font-extrabold tracking-tight text-brand-navy sm:text-4xl">Your property, handled.</h2>
-            <p className="mt-3 max-w-lg text-sm text-brand-navy/80">Call Marcus or Lisa. Most quotes take less than five minutes, and we start most new jobs within a few days.</p>
+            <p className="mt-3 max-w-lg text-sm text-brand-navy/80">Give us a call. Most quotes take less than five minutes, and we start most new jobs within a few days.</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <a href={`tel:${tel}`} className={quoteClass}>

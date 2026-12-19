@@ -3,6 +3,8 @@ import { getLawnPricing, getServiceBySlug, getServices, getSiteSettings, getSnow
 import { data, Link } from "react-router";
 import { buildMeta, JsonLd, breadcrumbJsonLd, serviceJsonLd, faqPageJsonLd } from "../lib/seo";
 import { formatCurrency } from "../lib/utils";
+import { quoteHref } from "../lib/quote-link";
+import { extraServicePath } from "../lib/extra-service-pages";
 import { LinkButton } from "../components/ui/Button";
 import { Breadcrumbs } from "../components/storefront/Breadcrumbs";
 import { ServiceCtaBand } from "../components/storefront/ServiceCtaBand";
@@ -12,11 +14,13 @@ import {
   lawnFallCleanupClip,
   lawnQuotePhoto,
   lawnSectionMedia,
+  mediaSrcSet,
   mediaUrl,
   servicePhoto,
   videoUrl,
 } from "../lib/media";
 import { BeforeAfter } from "../components/storefront/BeforeAfter";
+import { LazyVideo } from "../components/ui/lazy-video";
 import { areasSentence, servicePageCopy, withDiscountCopy } from "../lib/service-pages";
 import { discountLabel, serviceAreas } from "../lib/content.data";
 import type { LawnPricing, ServiceRecord, SiteSettings, SnowPricing } from "../lib/content.types";
@@ -35,25 +39,25 @@ async function loader({ params }: { params: { slug: string } }) {
 }
 
 const lawnSeo = {
-  title: "Lawn Care Thunder Bay — From $140/mo | Yearwise",
+  title: "Lawn Care Thunder Bay | From $140/mo | Yearwise",
   description:
     "Yearwise lawn care in Thunder Bay: bi-weekly from $140/mo, weekly $199/mo (2,500 sq. ft.), one-time cuts from $50+. Insured local crew. Free quote.",
 } as const;
 
 const snowSeo = {
-  title: "Snow Removal Thunder Bay — From $549/season | Yearwise",
+  title: "Snow Removal Thunder Bay | From $549/season | Yearwise",
   description:
-    "Yearwise snow removal in Thunder Bay: automatic driveway clearing after 5 cm+ snow. Season packages from $549 + tax. Free quote.",
+    "Yearwise snow removal in Thunder Bay: automatic driveway clearing after 2+ inches of snow. Season packages from $549 + tax. Free quote.",
 } as const;
 
 function meta({ loaderData }: { loaderData?: { service: ServiceRecord } }) {
-  if (!loaderData?.service) return [{ title: "Service — Yearwise Services" }];
+  if (!loaderData?.service) return [{ title: "Service | Yearwise Services" }];
   const service = loaderData.service;
   const imageId = service.heroImage;
   const forcedSeo =
     service.slug === "lawn-care" ? lawnSeo : service.slug === "snow-removal" ? snowSeo : null;
   return buildMeta({
-    title: forcedSeo?.title ?? service.seoTitle ?? `${service.name} in Thunder Bay — Yearwise Services`,
+    title: forcedSeo?.title ?? service.seoTitle ?? `${service.name} in Thunder Bay | Yearwise Services`,
     description:
       forcedSeo?.description ??
       service.seoDescription ??
@@ -140,10 +144,13 @@ function ServiceDetail({
       >
         {heroId ? (
           <img
-            src={mediaUrl(heroId, 2000)}
+            src={mediaUrl(heroId, 1600)}
+            srcSet={mediaSrcSet(heroId, [640, 1080, 1600, 2000])}
+            sizes="100vw"
             alt={`${service.name} in Thunder Bay`}
             width={2000}
             height={1200}
+            fetchPriority="high"
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : null}
@@ -239,7 +246,7 @@ function ServiceDetail({
           <section aria-labelledby="scope-heading" className="bg-brand-surface">
             <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
               <h2 id="scope-heading" className="display max-w-2xl text-3xl sm:text-4xl">
-                What&apos;s on the visit — and what isn&apos;t.
+                What&apos;s on the visit, and what isn&apos;t.
               </h2>
               <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
                 <div>
@@ -282,7 +289,7 @@ function ServiceDetail({
                 <p className="mt-3 max-w-xl text-base text-white/75">
                   Prices are for the season, before tax. The quote confirms the driveway size.
                 </p>
-                <div className="mt-10 grid gap-3 sm:grid-cols-3">
+                <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {snowPricing.tiers.map((tier, index) => {
                     const featured = index === 1 || snowPricing.tiers.length === 1;
                     return (
@@ -290,8 +297,8 @@ function ServiceDetail({
                         key={tier.id}
                         className={
                           featured
-                            ? "rounded-2xl bg-brand-mint px-5 py-6 text-brand-navy"
-                            : "rounded-2xl border border-white/15 bg-white/5 px-5 py-6"
+                            ? "flex flex-col rounded-2xl bg-brand-mint px-5 py-6 text-brand-navy"
+                            : "flex flex-col rounded-2xl border border-white/15 bg-white/5 px-5 py-6"
                         }
                       >
                         <p className={`text-xs font-semibold tracking-wide ${featured ? "text-brand-green-deep" : "text-white/55"}`}>
@@ -304,9 +311,29 @@ function ServiceDetail({
                           {formatCurrency(tier.price)}
                           <span className={`ml-2 text-sm font-medium ${featured ? "text-brand-navy/70" : "text-white/65"}`}>+ tax</span>
                         </p>
+                        <Link
+                          to={quoteHref("snow-removal", tier.id)}
+                          className={`mt-auto inline-flex min-h-11 cursor-pointer items-center gap-1 pt-4 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 ${
+                            featured ? "text-brand-green-deep focus-visible:ring-brand-navy" : "text-brand-mint focus-visible:ring-white"
+                          }`}
+                        >
+                          Book plan <ArrowRight className="size-4" aria-hidden />
+                        </Link>
                       </article>
                     );
                   })}
+                  <article className="flex flex-col rounded-2xl border border-dashed border-white/30 bg-white/5 px-5 py-6">
+                    <p className="text-xs font-semibold tracking-wide text-white/55">Bigger or unusual property?</p>
+                    <h3 className="mt-3 text-lg font-semibold text-white">Custom plan</h3>
+                    <p className="mt-6 font-display text-4xl font-extrabold tracking-tight text-white">Quote</p>
+                    <p className="mt-1 text-xs text-white/70">Long driveways, walkways, add-ons in one price</p>
+                    <Link
+                      to={quoteHref("snow-removal", "custom")}
+                      className="mt-auto inline-flex min-h-11 cursor-pointer items-center gap-1 pt-4 text-sm font-semibold text-brand-mint underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      Build my plan <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                  </article>
                 </div>
                 {snowPricing.earlyBird.active ? (
                   <p className="mt-6 rounded-xl bg-brand-green-deep px-5 py-4 text-sm font-semibold text-white">
@@ -326,7 +353,7 @@ function ServiceDetail({
                   ))}
                 </ul>
                 <Link
-                  to="/contact"
+                  to={quoteHref("snow-removal")}
                   className="mt-10 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-brand-green px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   Book a snow plan <ArrowRight className="size-4" aria-hidden />
@@ -409,7 +436,7 @@ function ServiceDetail({
                             ))}
                           </ul>
                           <Link
-                            to="/contact"
+                            to={quoteHref("lawn-care", plan.id)}
                             className={`mt-8 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
                               featured
                                 ? "bg-brand-navy text-white hover:bg-brand-navy/90 focus-visible:ring-brand-navy"
@@ -477,7 +504,7 @@ function ServiceDetail({
                             ))}
                           </ul>
                           <Link
-                            to="/contact"
+                            to={quoteHref("lawn-care", program.id)}
                             className="mt-8 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-green px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green focus-visible:ring-offset-2"
                           >
                             Request a quote <ArrowRight className="size-4" aria-hidden />
@@ -510,18 +537,12 @@ function ServiceDetail({
                             className="overflow-hidden rounded-2xl bg-white transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                           >
                             {useFallClip ? (
-                              <video
+                              <LazyVideo
                                 className="aspect-[16/10] w-full object-cover"
-                                autoPlay
-                                muted
-                                loop
-                                playsInline
-                                preload="metadata"
+                                src={videoUrl(lawnFallCleanupClip.id, 960)}
                                 poster={mediaUrl(lawnFallCleanupClip.poster.id, 960)}
-                                aria-label={lawnFallCleanupClip.poster.alt}
-                              >
-                                <source src={videoUrl(lawnFallCleanupClip.id, 960)} type="video/mp4" />
-                              </video>
+                                label={lawnFallCleanupClip.poster.alt}
+                              />
                             ) : shot ? (
                               <img
                                 src={mediaUrl(shot.id, 960)}
@@ -536,6 +557,20 @@ function ServiceDetail({
                               <p className="font-semibold text-brand-navy">{item.name}</p>
                               <p className="mt-2 text-sm leading-relaxed text-brand-navy/70">{item.description}</p>
                               <p className="mt-3 text-xs font-semibold tracking-wide text-brand-green-deep">Quote on request</p>
+                              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                                <Link
+                                  to={quoteHref("lawn-care", useFallClip ? "fall-cleanup" : "spring-cleanup")}
+                                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-brand-green px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green focus-visible:ring-offset-2"
+                                >
+                                  Get a free quote <ArrowRight className="size-4" aria-hidden />
+                                </Link>
+                                <Link
+                                  to={extraServicePath(useFallClip ? "fall-cleanup" : "spring-cleanup")}
+                                  className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-brand-navy hover:text-brand-green-deep"
+                                >
+                                  {item.name} details <ArrowRight className="size-4" aria-hidden />
+                                </Link>
+                              </div>
                             </div>
                           </article>
                         );
@@ -555,12 +590,20 @@ function ServiceDetail({
                           hideCaption
                         />
                       </div>
-                      <Link
-                        to="/contact"
-                        className="mt-6 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-brand-green px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green focus-visible:ring-offset-2"
-                      >
-                        Request a quote <ArrowRight className="size-4" aria-hidden />
-                      </Link>
+                      <div className="mt-6 flex flex-wrap items-center gap-4">
+                        <Link
+                          to={quoteHref("lawn-care", "fence-staining")}
+                          className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-brand-green px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green focus-visible:ring-offset-2"
+                        >
+                          Request a quote <ArrowRight className="size-4" aria-hidden />
+                        </Link>
+                        <Link
+                          to={extraServicePath("fence-staining")}
+                          className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-brand-navy hover:text-brand-green-deep"
+                        >
+                          Fence staining details <ArrowRight className="size-4" aria-hidden />
+                        </Link>
+                      </div>
                     </div>
                   ) : null}
 
@@ -588,6 +631,13 @@ function ServiceDetail({
                               <p className="font-semibold text-brand-navy">{item.name}</p>
                               <p className="mt-2 text-sm leading-relaxed text-brand-navy/70">{item.description}</p>
                               <p className="mt-3 text-xs font-semibold tracking-wide text-brand-green-deep">Quote on request</p>
+                              <Link
+                                to={quoteHref("lawn-care", item.id)}
+                                aria-label={`Ask for a quote: ${item.name}`}
+                                className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-brand-navy hover:text-brand-green-deep"
+                              >
+                                Ask for a quote <ArrowRight className="size-4" aria-hidden />
+                              </Link>
                             </div>
                           </article>
                         );
@@ -595,12 +645,30 @@ function ServiceDetail({
                     </div>
                   </div>
 
-                  <Link
-                    to="/contact"
-                    className="mt-10 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-brand-green px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green focus-visible:ring-offset-2"
-                  >
-                    Request a quote <ArrowRight className="size-4" aria-hidden />
-                  </Link>
+                  <div className="mt-12 flex flex-col gap-5 rounded-2xl bg-brand-navy p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                    <div>
+                      <p className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+                        Need a cleanup or a yard extra?
+                      </p>
+                      <p className="mt-2 text-sm text-white/75">
+                        Send a few photos or call. Most quotes take a few minutes.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <Link
+                        to={quoteHref("lawn-care")}
+                        className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-brand-green px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-green-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-mint focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
+                      >
+                        Request a quote <ArrowRight className="size-4" aria-hidden />
+                      </Link>
+                      <a
+                        href={`tel:${tel}`}
+                        className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-white/30 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-mint focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
+                      >
+                        Call {settings.phone}
+                      </a>
+                    </div>
+                  </div>
                 </div>
               </section>
             </>
@@ -636,7 +704,7 @@ function ServiceDetail({
                 <h2 id="related-heading" className="display text-3xl sm:text-4xl">
                   Other Yearwise services
                 </h2>
-                <p className="mt-3 max-w-xl text-base text-brand-navy/75">Same crew. Same phone number.</p>
+                <p className="mt-3 max-w-xl text-base text-brand-navy/75">One crew, every season. Zero hassle.</p>
                 <div className="mt-10 grid gap-4 sm:grid-cols-2">
                   {related.map((item) => {
                     const photoId = item.cardImage || item.heroImage || servicePhoto(item.slug, "card").id;
@@ -735,7 +803,7 @@ function ServiceDetail({
                         When lawn season starts in Thunder Bay
                       </h3>
                       <p className="mt-2 flex-1 text-sm leading-relaxed text-brand-navy/70">
-                        From first thaw through fall cleanup — how booking works.
+                        From first thaw through fall cleanup: how booking works.
                       </p>
                       <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-navy">
                         Read guide <ArrowRight className="size-4" aria-hidden />

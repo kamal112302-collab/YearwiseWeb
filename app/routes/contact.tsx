@@ -1,24 +1,27 @@
-import { getSiteSettings, getServices, getSnowPricing } from "../lib/content.server";
+import { getLawnPricing, getSiteSettings, getServices, getSnowPricing } from "../lib/content.server";
 import { isDatabaseAvailable, db } from "../db.server";
 import { Breadcrumbs } from "../components/storefront/Breadcrumbs";
 import { QuoteForm } from "../components/storefront/QuoteForm";
+import { ServiceAreaMap, serviceAreaPins } from "../components/storefront/ServiceAreaMap";
 import { buildMeta, JsonLd, breadcrumbJsonLd } from "../lib/seo";
 import { sendInquiryNotificationEmail } from "../lib/email.server";
 import { buildInquiryDetails, formatInquiryDetails } from "../lib/inquiry-details";
 import { getTurnstileSiteKey, verifyTurnstile } from "../lib/turnstile.server";
-import { useActionData } from "react-router";
+import { useActionData, useSearchParams } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 
 async function loader() {
-  const [settings, services, snowPricing] = await Promise.all([
+  const [settings, services, snowPricing, lawnPricing] = await Promise.all([
     getSiteSettings(),
     getServices(),
     getSnowPricing(),
+    getLawnPricing(),
   ]);
   return {
     settings,
     services,
     snowPricing,
+    lawnPricing,
     turnstileSiteKey: getTurnstileSiteKey(),
     dbAvailable: isDatabaseAvailable(),
   };
@@ -26,9 +29,9 @@ async function loader() {
 
 function meta() {
   return buildMeta({
-    title: "Contact & Free Quote — Yearwise Services",
+    title: "Contact & Free Quote | Yearwise Services",
     description:
-      "Request a free lawn care, snow removal, or junk hauling quote in Thunder Bay. Call (807) 358-2540 or send a message — real people, no pressure.",
+      "Request a free lawn care, snow removal, or junk hauling quote in Thunder Bay. Call (807) 358-2540 or send a message. Real people, no pressure.",
     path: "/contact",
   });
 }
@@ -37,13 +40,14 @@ async function action({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
   if (formData.get("website")) return { success: true };
 
-  const name = String(formData.get("name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim();
-  const service = String(formData.get("service") ?? "").trim();
-  const neighbourhood = String(formData.get("neighbourhood") ?? "").trim();
-  const address = String(formData.get("address") ?? "").trim();
-  const note = String(formData.get("message") ?? "").trim();
+  const field = (key: string, max: number) => String(formData.get(key) ?? "").trim().slice(0, max);
+  const name = field("name", 120);
+  const email = field("email", 254);
+  const phone = field("phone", 40);
+  const service = field("service", 80);
+  const neighbourhood = field("neighbourhood", 80);
+  const address = field("address", 200);
+  const note = field("message", 4000);
   const details = buildInquiryDetails(formData, service);
   const detailsLine = formatInquiryDetails(details);
 
@@ -101,8 +105,11 @@ function Contact({
 }: {
   loaderData: Awaited<ReturnType<typeof loader>>;
 }) {
-  const { settings, services, snowPricing, turnstileSiteKey } = loaderData;
+  const { settings, services, snowPricing, lawnPricing, turnstileSiteKey } = loaderData;
   const result = useActionData<typeof action>();
+  const [searchParams] = useSearchParams();
+  const initialServiceSlug = searchParams.get("service") ?? "";
+  const initialPlanId = searchParams.get("plan") ?? "";
   const tel = settings.phone.replace(/[^\d+]/g, "");
 
   return (
@@ -135,40 +142,48 @@ function Contact({
           </div>
           <div className="bg-brand-surface px-5 py-6 sm:px-8 sm:py-8">
             <QuoteForm
+              key={`${initialServiceSlug}:${initialPlanId}`}
               services={services}
               snowPricing={snowPricing}
+              lawnPricing={lawnPricing}
+              initialServiceSlug={initialServiceSlug}
+              initialPlanId={initialPlanId}
               turnstileSiteKey={turnstileSiteKey}
               result={result}
             />
           </div>
         </div>
       </div>
-      <section aria-labelledby="service-map">
-        <div className="mx-auto max-w-7xl px-4 pb-5 sm:px-6 lg:px-8">
-          <h2 id="service-map" className="text-3xl font-semibold text-brand-navy">
-            Where we work
-          </h2>
-          <p className="mt-3 max-w-2xl text-base text-brand-navy/80">
-            {settings.address}. There is no shop to visit. Call if you are not sure your street is on the route.
-          </p>
+      <section aria-labelledby="service-map" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:items-center lg:gap-12">
+          <div>
+            <h2 id="service-map" className="text-3xl font-semibold text-brand-navy">
+              Where we work
+            </h2>
+            <p className="mt-3 text-base text-brand-navy/80">
+              {settings.address}. There is no shop to visit. Call if you are not sure your street is on the route.
+            </p>
+            <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm text-brand-navy">
+              {serviceAreaPins.map((area) => (
+                <li key={area.name} className="flex items-center gap-2">
+                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-brand-green" />
+                  {area.name}
+                </li>
+              ))}
+            </ul>
+            <a
+              href="https://www.google.com/maps/place/Thunder+Bay,+ON"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-6 inline-flex cursor-pointer text-sm font-semibold text-brand-green-deep hover:underline"
+            >
+              Open in Google Maps
+            </a>
+          </div>
+          <div className="overflow-hidden rounded-3xl shadow-[0_20px_50px_-20px_rgba(31,44,76,0.35)] ring-1 ring-brand-navy/10">
+            <ServiceAreaMap className="h-[22rem] w-full sm:h-[28rem]" />
+          </div>
         </div>
-        <iframe
-          title="Map of Thunder Bay, Ontario"
-          src="https://www.openstreetmap.org/export/embed.html?bbox=-89.55%2C48.28%2C-89.00%2C48.52&layer=mapnik"
-          width={1200}
-          height={560}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          className="h-[28rem] w-full border-0 sm:h-[36rem]"
-        />
-        <p className="mx-auto max-w-7xl px-4 py-4 text-sm sm:px-6 lg:px-8">
-          <a
-            href="https://www.openstreetmap.org/#map=12/48.381/-89.247"
-            className="cursor-pointer font-semibold text-brand-green-deep hover:underline"
-          >
-            Open the map
-          </a>
-        </p>
       </section>
     </div>
   );

@@ -1,6 +1,8 @@
 import { getLawnPricing, getServices, getSiteSettings, getSnowPricing } from "../lib/content.server";
 import { buildMeta, JsonLd, servicesCatalogJsonLd } from "../lib/seo";
 import { formatCurrency } from "../lib/utils";
+import { quoteHref } from "../lib/quote-link";
+import { extraServicePath } from "../lib/extra-service-pages";
 import {
   fenceStainComparison,
   lawnFallCleanupClip,
@@ -36,7 +38,7 @@ function meta() {
   return buildMeta({
     title: "Lawn Care, Snow & Junk Removal in Thunder Bay | Yearwise",
     description:
-      "Thunder Bay lawn care from $140/mo, snow season packages from $549 + tax, and junk hauling from $99. One insured Yearwise crew — cleanups, turf programs, and yard extras.",
+      "Thunder Bay lawn care from $140/mo, snow season packages from $549 + tax, and junk hauling from $99. One insured crew for cleanups and yard extras.",
     path: "/services",
     image: mediaUrl(servicePhoto("lawn-care").id, 1200),
     imageAlt: "Yearwise lawn care in Thunder Bay",
@@ -77,7 +79,7 @@ function ServicesIndex({
             as="h1"
             eyebrow="Thunder Bay"
             title="Services"
-            description="Lawn care, snow removal, and junk hauling — plus cleanups, turf programs, and yard extras."
+            description="Lawn care, snow removal, and junk hauling, plus cleanups, turf programs, and yard extras."
             actions={
               <>
                 <LinkButton href="/contact" variant="primary" size="lg">
@@ -133,7 +135,7 @@ function ServicesIndex({
             id="also-heading"
             as="h2"
             title="Also available"
-            description="Cleanups, turf programs, and yard extras — quoted per property."
+            description="Cleanups, turf programs, and yard extras, quoted per property."
             actions={
               <>
                 <LinkButton href="/contact" variant="primary" size="md">
@@ -154,6 +156,7 @@ function ServicesIndex({
                   const shot = lawnQuotePhoto(item.name);
                   const useFallClip = item.name === "Fall cleanup";
                   const isSpring = item.name === "Spring cleanup";
+                  const extraSlug = isSpring ? "spring-cleanup" : useFallClip ? "fall-cleanup" : null;
                   return (
                     <li key={item.id}>
                       <ImageBlock
@@ -170,10 +173,10 @@ function ServicesIndex({
                               }
                             : null
                         }
-                        primaryHref="/contact"
+                        primaryHref={quoteHref("lawn-care", extraSlug ?? undefined)}
                         primaryLabel="Get a Free Quote"
                         primaryVariant="secondary"
-                        secondaryHref="/services/lawn-care"
+                        secondaryHref={extraSlug ? extraServicePath(extraSlug) : "/services/lawn-care"}
                         secondaryLabel="View Details"
                         secondaryVariant="link"
                       />
@@ -189,8 +192,8 @@ function ServicesIndex({
               <ServiceGallery
                 title={fenceStaining.name}
                 description={fenceStaining.description}
-                quoteHref="/contact"
-                detailsHref="/services/lawn-care"
+                quoteHref={quoteHref("lawn-care", "fence-staining")}
+                detailsHref={extraServicePath("fence-staining")}
                 items={[
                   {
                     photo: fenceStainComparison.before,
@@ -241,10 +244,10 @@ function ServicesIndex({
                   <h3 className="display text-3xl sm:text-4xl">Turf care programs</h3>
                   <p className="mt-3 max-w-xl text-base text-brand-navy/75">
                     Aeration, fertilizer, and overseeding stacked for the season. Pick the program that
-                    matches the lawn — from {formatCurrency(turfFrom ?? 180)}.
+                    matches the lawn, from {formatCurrency(turfFrom ?? 180)}.
                   </p>
                   <div className="mt-6 flex flex-wrap gap-3">
-                    <LinkButton href="/contact" variant="primary" size="md">
+                    <LinkButton href={quoteHref("lawn-care")} variant="primary" size="md">
                       Get a Free Quote
                     </LinkButton>
                     <LinkButton href="/services/lawn-care" variant="secondary" size="md">
@@ -276,6 +279,7 @@ function ServicesIndex({
                         price={program.price}
                         features={program.features}
                         featured={featured}
+                        href={quoteHref("lawn-care", program.id)}
                       />
                     </li>
                   );
@@ -289,10 +293,10 @@ function ServicesIndex({
               <SectionHeader
                 as="h3"
                 title="Snow add-ons"
-                description="Quoted with the driveway — sidewalks, stairs, and salting."
+                description="Quoted with the driveway: sidewalks, stairs, and salting."
                 actions={
                   <>
-                    <LinkButton href="/contact" variant="primary" size="md">
+                    <LinkButton href={quoteHref("snow-removal")} variant="primary" size="md">
                       Get a Free Quote
                     </LinkButton>
                     <LinkButton href="/services/snow-removal" variant="secondary" size="md">

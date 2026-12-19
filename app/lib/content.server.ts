@@ -10,6 +10,34 @@ import {
 import { asPublicId, comparisons, serviceMedia, servicePhoto } from "./media";
 import type { LawnPricing, ServicePhotoRecord, ServiceRecord, SnowPricing } from "./content.types";
 
+const CONTENT_TTL_MS = 60_000;
+const contentCache = new Map<string, { expires: number; value: Promise<unknown> }>();
+
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = contentCache.get(key);
+  if (hit && hit.expires > Date.now()) return hit.value as Promise<T>;
+  const value = load();
+  contentCache.set(key, { expires: Date.now() + CONTENT_TTL_MS, value });
+  value.catch(() => contentCache.delete(key));
+  return value;
+}
+
+/** Call after any admin write so storefront pages show the change on the next request. */
+export function clearContentCache() {
+  contentCache.clear();
+}
+
+/** Wraps an admin action so the content cache is cleared once it finishes, even on redirect. */
+export function clearsContentCache<A extends unknown[], R>(action: (...args: A) => Promise<R>) {
+  return async (...args: A) => {
+    try {
+      return await action(...args);
+    } finally {
+      clearContentCache();
+    }
+  };
+}
+
 function fallbackPhotos(slug: string): ServicePhotoRecord[] {
   const media = serviceMedia[slug as keyof typeof serviceMedia];
   const pair = comparisons[slug as keyof typeof comparisons];
@@ -38,7 +66,11 @@ function withFallbackImages(service: Omit<ServiceRecord, "photos"> & { photos?: 
   };
 }
 
-export async function getSiteSettings() {
+export function getSiteSettings() {
+  return cached("settings", loadSiteSettings);
+}
+
+async function loadSiteSettings() {
   const client = tryDb();
   if (!client) return defaultSettings;
   try {
@@ -65,7 +97,11 @@ export async function getSiteSettings() {
   }
 }
 
-export async function getServices() {
+export function getServices() {
+  return cached("services", loadServices);
+}
+
+async function loadServices() {
   const client = tryDb();
   if (!client) return defaultServices.map((service) => withFallbackImages(service));
   try {
@@ -107,7 +143,11 @@ export async function getServiceBySlug(slug: string) {
   return (await getServices()).find((s) => s.slug === slug) ?? null;
 }
 
-export async function getFaqs() {
+export function getFaqs() {
+  return cached("faqs", loadFaqs);
+}
+
+async function loadFaqs() {
   const client = tryDb();
   if (!client) return defaultFaqs;
   try {
@@ -142,7 +182,11 @@ const SNOW_SETTING_KEYS = [
   "snowCommercialImage",
 ] as const;
 
-export async function getSnowPricing(): Promise<SnowPricing> {
+export function getSnowPricing() {
+  return cached("snowPricing", loadSnowPricing);
+}
+
+async function loadSnowPricing(): Promise<SnowPricing> {
   const client = tryDb();
   if (!client) return defaultSnowPricing;
   try {
@@ -201,7 +245,11 @@ export async function getSnowPricing(): Promise<SnowPricing> {
   }
 }
 
-export async function getLawnPricing(): Promise<LawnPricing> {
+export function getLawnPricing() {
+  return cached("lawnPricing", loadLawnPricing);
+}
+
+async function loadLawnPricing(): Promise<LawnPricing> {
   const client = tryDb();
   if (!client) return defaultLawnPricing;
   try {

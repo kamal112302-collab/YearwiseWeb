@@ -2,8 +2,10 @@ import { db } from "../db.server";
 import { Form } from "react-router";
 import { Button } from "../components/ui/Button";
 import { formatInquiryDetails, type InquiryDetails } from "../lib/inquiry-details";
+import { requireAdmin } from "../lib/session.server";
 
-async function loader() {
+async function loader({ request }: { request: Request }) {
+  await requireAdmin(request);
   return {
     inquiries: await db.inquiry.findMany({
       orderBy: { createdAt: "desc" },
@@ -13,6 +15,7 @@ async function loader() {
 }
 
 async function action({ request }: { request: Request }) {
+  await requireAdmin(request);
   const formData = await request.formData();
   const id = String(formData.get("id"));
   await db.inquiry.update({

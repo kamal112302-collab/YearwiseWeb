@@ -25,11 +25,11 @@ var links$1 = () => [{
   crossOrigin: "anonymous"
 }, {
   rel: "stylesheet",
-  href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap"
+  href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&family=Poppins:wght@400;500;600;700&display=swap"
 }];
 function meta$9() {
   return [{
-    title: "Yearwise Services — One Crew for Every Season"
+    title: "Yearwise Services | One Crew for Every Season"
   }, {
     name: "description",
     content: "Lawn care, snow removal, and junk hauling in Thunder Bay. One company, one number, 365 days a year. Call (807) 358-2540 for a free quote."

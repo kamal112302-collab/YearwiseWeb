@@ -1,5 +1,5 @@
 import { getPublishedPosts } from "../lib/blog.server";
-import { buildMeta } from "../lib/seo";
+import { buildMeta, JsonLd, breadcrumbJsonLd } from "../lib/seo";
 import { Link } from "react-router";
 import { Breadcrumbs } from "../components/storefront/Breadcrumbs";
 
@@ -28,7 +28,7 @@ async function loader() {
 
 function meta() {
   return buildMeta({
-    title: "Property Care Guides — Yearwise Services Blog",
+    title: "Property Care Guides | Yearwise Services Blog",
     description: "Local tips on lawn care, snow removal, and junk hauling in Thunder Bay from the Yearwise crew.",
     path: "/blog"
   });
@@ -40,6 +40,7 @@ function BlogIndex({ loaderData }: { loaderData: { posts: PostCard[] } }) {
 
   return (
     <div className="section-pad">
+      <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Guides", path: "/blog" }])} />
       <Breadcrumbs items={[{ name: "Home", to: "/" }, { name: "Guides" }]} />
       <h1 className="display text-4xl sm:text-5xl">Thunder Bay lawn, snow, and junk guides.</h1>
       <p className="mt-3 max-w-lg text-muted-foreground">Short answers from the same crew that does the work. No calendar myths, no items we will not haul.</p>
@@ -66,7 +67,7 @@ function BlogIndex({ loaderData }: { loaderData: { posts: PostCard[] } }) {
                     {items.map((post) => (
                       <li key={post.id}>
                         <Link to={`/blog/${post.slug}`} className="group grid cursor-pointer grid-cols-[5.5rem_1fr] items-center gap-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green sm:grid-cols-[7rem_1fr]">
-                          {post.coverImage ? <img src={post.coverImage} alt={post.title} width={280} height={210} className="aspect-[4/3] w-full rounded-xl object-cover" /> : <span />}
+                          {post.coverImage ? <img src={post.coverImage} alt={post.title} width={280} height={210} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-xl object-cover" /> : <span />}
                           <span>
                             <span className="block font-semibold text-brand-navy group-hover:text-brand-green-deep">{post.title}</span>
                             {post.excerpt ? <span className="mt-1 line-clamp-1 block text-sm text-muted-foreground">{post.excerpt}</span> : null}

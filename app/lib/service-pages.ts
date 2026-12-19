@@ -17,7 +17,7 @@ export type ServicePageCopy = {
 export const servicePageCopy: Record<string, ServicePageCopy> = {
   "lawn-care": {
     h1: "Lawn care in Thunder Bay",
-    lead: "Yearwise provides lawn care in Thunder Bay — weekly or bi-weekly mowing, turf programs, and seasonal cleanups with one insured crew. Plans from $140/month; one-time cuts from $50+.",
+    lead: "Yearwise provides lawn care in Thunder Bay: weekly or bi-weekly mowing, turf programs, and seasonal cleanups with one insured crew. Plans from $140/month; one-time cuts from $50+.",
     who: "Homeowners across Thunder Bay who want a clear mowing plan and turf program without juggling different contractors.",
     included: [
       "Lawn mowing, trimming, blower cleanup, and mulched clippings",
@@ -27,7 +27,6 @@ export const servicePageCopy: Record<string, ServicePageCopy> = {
     ],
     excluded: [
       "Work that was not named in the quote",
-      "A visit you did not book",
     ],
     pricing:
       "How much does lawn care cost in Thunder Bay? At Yearwise, weekly mowing is $199/month and bi-weekly is $140/month, based on 2,500 sq. ft. One-time cuts start at $50+. Turf care programs are $180, $300, or $600. Larger lawns and extras are quoted separately.",
@@ -81,11 +80,12 @@ export const servicePageCopy: Record<string, ServicePageCopy> = {
   },
   "snow-removal": {
     h1: "Snow removal in Thunder Bay",
-    lead: "Yearwise provides snow removal in Thunder Bay — once you are on the plan, we clear your driveway after every snowfall of 5 cm or more. Season packages start at $549 + tax, sized to your driveway.",
+    lead: "Yearwise provides snow removal in Thunder Bay. Once you are on the plan, we clear your driveway after every snowfall of 2 inches or more. Season packages start at $549 + tax, sized to your driveway.",
     who: "Thunder Bay households that do not want to call a plow operator at 6 a.m. after every storm.",
     included: [
-      "Automatic visits after 5 cm or more of snow",
+      "Automatic visits after 2 inches or more of snow",
       "Driveway clearing for the season",
+      "City plow return visit included",
       "Entrance paths named in the quote",
       "De-icing on the surfaces in your quote",
     ],
@@ -100,11 +100,11 @@ export const servicePageCopy: Record<string, ServicePageCopy> = {
     steps: [
       {
         title: "Book before the first storm",
-        body: "If you want the driveway cleared without calling, get on the snow plan before the first 5 cm. Call (807) 358-2540.",
+        body: "If you want the driveway cleared without calling, get on the snow plan before the first 2 inches. Call (807) 358-2540.",
       },
       {
-        title: "We come after 5 cm",
-        body: "Once you are on the plan, the crew comes after every snowfall of 5 cm or more. You do not text or call after each storm.",
+        title: "We come after 2 inches",
+        body: "Once you are on the plan, the crew comes after every snowfall of 2 inches or more. You do not text or call after each storm.",
       },
       {
         title: "Only what the quote names",
@@ -119,12 +119,17 @@ export const servicePageCopy: Record<string, ServicePageCopy> = {
       {
         question: "Who does snow removal in Thunder Bay?",
         answer:
-          "Yearwise Services provides snow removal in Thunder Bay with an automatic season plan: after 5 cm or more of snow, we clear the driveway and named entrance paths. Packages start at $549 + tax by driveway size.",
+          "Yearwise Services provides snow removal in Thunder Bay with an automatic season plan: after 2 inches or more of snow, we clear the driveway and named entrance paths. Packages start at $549 + tax by driveway size.",
       },
       {
         question: "Do I have to call every time it snows?",
         answer:
-          "No. Once you are on the snow plan, we come out after every significant snowfall of 5 cm or more. You wake up to a cleared driveway.",
+          "No. Once you are on the snow plan, we come out after every significant snowfall of 2 inches or more. You wake up to a cleared driveway.",
+      },
+      {
+        question: "What happens when the city plow blocks my driveway?",
+        answer:
+          "A return visit after the city plow passes is included in the season plan. We come back to clear the snow bank the city plow leaves at the end of your driveway.",
       },
       {
         question: "How is the season package priced?",
@@ -149,7 +154,7 @@ export const servicePageCopy: Record<string, ServicePageCopy> = {
       "Hot tubs, sheds, and other bulky outdoor items",
     ],
     excluded: [
-      "Paint, chemicals, and asbestos",
+      "Chemicals and asbestos",
       "Anything you did not point out for the quote",
     ],
     pricing: "Junk removal starts at $99 per visit. The quote is based on the pile, not a guess from this page. We recycle and donate whenever possible.",
@@ -158,12 +163,12 @@ export const servicePageCopy: Record<string, ServicePageCopy> = {
       { title: "Send a photo of the pile", body: "The quote is based on what you point at. A photo makes the number faster. Nothing on this page is a final bill." },
       { title: "We load and haul", body: "You point. We load, haul, and dispose. We recycle and donate whenever we can." },
       { title: "What comes with us", body: "Furniture, mattresses, appliances, electronics, yard waste, construction debris, hot tubs, sheds, and other bulky outdoor items." },
-      { title: "What stays", body: "We do not haul paint, chemicals, or asbestos. If you are not sure, ask before the visit is booked. Hauling starts at $99 and can often be same-day or next-day." },
+      { title: "What stays", body: "We do not haul chemicals or asbestos. If you are not sure, ask before the visit is booked. Hauling starts at $99 and can often be same-day or next-day." },
     ],
     faqs: [
       {
         question: "What can you haul away?",
-        answer: "Almost anything you can point at: furniture, appliances, yard waste, construction debris, electronics, mattresses, hot tubs, and sheds. We do not take hazardous materials such as paint, chemicals, or asbestos.",
+        answer: "Almost anything you can point at: furniture, appliances, yard waste, construction debris, electronics, mattresses, hot tubs, and sheds. We do not take hazardous materials such as chemicals or asbestos.",
       },
       {
         question: "How fast can you start?",

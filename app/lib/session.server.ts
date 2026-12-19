@@ -2,6 +2,9 @@ import { createCookieSessionStorage, redirect } from "react-router";
 import { db } from "../db.server";
 import bcrypt from "bcryptjs";
 
+if (!process.env.SESSION_SECRET && process.env.NODE_ENV === "production") {
+  throw new Error("SESSION_SECRET must be set in production.");
+}
 export var SESSION_SECRET = process.env.SESSION_SECRET ?? "dev-secret-change-me";
 export var adminSessionStorage = createCookieSessionStorage({
   cookie: {

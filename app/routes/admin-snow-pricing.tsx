@@ -5,6 +5,7 @@ import { Button } from "../components/ui/Button";
 import { Input, Textarea } from "../components/ui/Input";
 import { db } from "../db.server";
 import { defaultSnowPricing } from "../lib/content.data";
+import { clearsContentCache } from "../lib/content.server";
 import { asPublicId } from "../lib/media";
 import { requireAdmin } from "../lib/session.server";
 import { formatCurrency } from "../lib/utils";
@@ -61,7 +62,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
 }
 
-export async function action({ request }: ActionFunctionArgs) {
+export const action = clearsContentCache(saveSnowPricing);
+
+async function saveSnowPricing({ request }: ActionFunctionArgs) {
   await requireAdmin(request);
   const formData = await request.formData();
   const intent = String(formData.get("intent") ?? "");

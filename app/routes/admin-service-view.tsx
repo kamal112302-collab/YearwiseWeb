@@ -22,7 +22,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="mt-1 whitespace-pre-wrap text-sm text-brand-navy">{value || "—"}</dd>
+      <dd className="mt-1 whitespace-pre-wrap text-sm text-brand-navy">{value || "Not provided"}</dd>
     </div>
   );
 }

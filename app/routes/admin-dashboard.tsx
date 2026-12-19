@@ -1,7 +1,11 @@
 import { db } from "../db.server";
 import { Link } from "react-router";
+import { requireAdmin } from "../lib/session.server";
 
-async function loader$8({}) {
+async function loader$8({
+  request
+}) {
+  await requireAdmin(request);
   const [newInquiries, totalInquiries, services, posts] = await Promise.all([db.inquiry.count({
     where: {
       status: "new"

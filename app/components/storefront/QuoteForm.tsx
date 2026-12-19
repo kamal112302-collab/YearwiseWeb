@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { Button } from "../ui/Button";
 import { Input, Select, Textarea } from "../ui/Input";
-import type { ServiceRecord, SnowPricing } from "../../lib/content.types";
+import type { LawnPricing, ServiceRecord, SnowPricing } from "../../lib/content.types";
+import { extraServicePages } from "../../lib/extra-service-pages";
 
 declare global {
   interface Window {
@@ -23,17 +24,94 @@ declare global {
 }
 
 const JUNK_ITEMS = ["Furniture", "Appliances", "Yard waste", "Construction debris", "Electronics", "Other"] as const;
+const CUSTOM_SNOW_TIER = "Custom / larger property";
+const CADENCE_FREQUENCY = { weekly: "Weekly", biweekly: "Bi-weekly", onetime: "One-time cleanup" } as const;
 
 type QuoteFormProps = {
   services: ServiceRecord[];
   snowPricing: SnowPricing;
+  lawnPricing?: LawnPricing;
   turnstileSiteKey: string;
   result?: { success?: boolean; error?: string } | null;
   defaultService?: string;
+  initialServiceSlug?: string;
+  initialPlanId?: string;
 };
 
-export function QuoteForm({ services, snowPricing, turnstileSiteKey, result, defaultService = "" }: QuoteFormProps) {
-  const [service, setService] = useState(defaultService);
+function resolveInitialPlan(
+  services: ServiceRecord[],
+  snowPricing: SnowPricing,
+  lawnPricing: LawnPricing | undefined,
+  serviceSlug: string,
+  planId: string,
+) {
+  const serviceName = services.find((item) => item.slug === serviceSlug)?.name ?? "";
+  const defaults = {
+    serviceName,
+    snowTier: "not-sure",
+    snowPlan: "",
+    lawnFrequency: "not-sure",
+    turfProgram: "not-sure",
+    summary: "",
+    message: "",
+  };
+  if (!serviceName || !planId) return defaults;
+
+  const extraPage = extraServicePages[planId];
+  if (extraPage && /lawn/i.test(serviceName)) {
+    return {
+      ...defaults,
+      lawnFrequency: extraPage.isCleanup ? CADENCE_FREQUENCY.onetime : defaults.lawnFrequency,
+      summary: extraPage.name,
+      message: `Interested in: ${extraPage.name}`,
+    };
+  }
+
+  if (/snow/i.test(serviceName)) {
+    if (planId === "custom") {
+      return { ...defaults, snowTier: CUSTOM_SNOW_TIER, snowPlan: "season", summary: "Custom snow plan" };
+    }
+    const tier = snowPricing.tiers.find((item) => item.id === planId);
+    if (tier) {
+      return { ...defaults, snowTier: tier.label, snowPlan: "season", summary: `${tier.label} season package` };
+    }
+  }
+
+  if (/lawn/i.test(serviceName) && lawnPricing) {
+    const plan = lawnPricing.plans.find((item) => item.id === planId);
+    if (plan) {
+      return { ...defaults, lawnFrequency: CADENCE_FREQUENCY[plan.cadence], summary: `${plan.label} mowing plan` };
+    }
+    const program = lawnPricing.turfPrograms.find((item) => item.id === planId);
+    if (program) {
+      return { ...defaults, turfProgram: program.name, summary: `${program.name} turf program` };
+    }
+    const extra = lawnPricing.quoteServices.find((item) => item.id === planId);
+    if (extra) {
+      return {
+        ...defaults,
+        lawnFrequency: extra.category === "cleanup" ? CADENCE_FREQUENCY.onetime : defaults.lawnFrequency,
+        summary: extra.name,
+        message: `Interested in: ${extra.name}`,
+      };
+    }
+  }
+
+  return defaults;
+}
+
+export function QuoteForm({
+  services,
+  snowPricing,
+  lawnPricing,
+  turnstileSiteKey,
+  result,
+  defaultService = "",
+  initialServiceSlug = "",
+  initialPlanId = "",
+}: QuoteFormProps) {
+  const initial = resolveInitialPlan(services, snowPricing, lawnPricing, initialServiceSlug, initialPlanId);
+  const [service, setService] = useState(initial.serviceName || defaultService);
   const [turnstileToken, setTurnstileToken] = useState("");
   const sending = useNavigation().state === "submitting";
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -102,7 +180,7 @@ export function QuoteForm({ services, snowPricing, turnstileSiteKey, result, def
 
       {result?.success ? (
         <div className="border border-brand-navy/15 bg-white px-4 py-3 text-sm text-brand-navy" role="status">
-          Thanks — we'll be in touch shortly with your quote.
+          Thanks! We'll be in touch shortly with your quote.
         </div>
       ) : null}
       {result?.error ? (
@@ -126,6 +204,11 @@ export function QuoteForm({ services, snowPricing, turnstileSiteKey, result, def
 
       <fieldset className="flex flex-col gap-4 border-t border-brand-navy/10 pt-8">
         <legend className="text-lg font-semibold text-brand-navy">Service details</legend>
+        {initial.summary ? (
+          <p className="rounded-xl bg-brand-mint/60 px-4 py-3 text-sm text-brand-navy" role="status">
+            Selected: <strong>{initial.summary}</strong>. You can change it below.
+          </p>
+        ) : null}
         <Select
           label="Service"
           name="service"
@@ -143,20 +226,27 @@ export function QuoteForm({ services, snowPricing, turnstileSiteKey, result, def
 
         {isSnow ? (
           <div className="flex flex-col gap-4 rounded-xl bg-white/70 p-4 sm:p-5">
-            <p className="text-sm text-brand-navy/70">Optional — helps us quote the right driveway plan.</p>
-            <Select label="Driveway size" name="snowTier" defaultValue="not-sure">
+            <p className="text-sm text-brand-navy/70">Optional. It helps us quote the right driveway plan.</p>
+            <Select label="Driveway size" name="snowTier" defaultValue={initial.snowTier}>
               <option value="not-sure">Not sure</option>
               {snowPricing.tiers.map((tier) => (
                 <option key={tier.id} value={tier.label}>
-                  {tier.label} — from {tier.price.toLocaleString("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 })} + tax
+                  {tier.label}, from {tier.price.toLocaleString("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 })} + tax
                 </option>
               ))}
+              <option value={CUSTOM_SNOW_TIER}>{CUSTOM_SNOW_TIER}, custom quote</option>
             </Select>
             <fieldset>
               <legend className="mb-2 block text-sm font-medium text-brand-navy">Plan type</legend>
               <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-brand-navy">
-                  <input type="radio" name="snowPlan" value="season" className="size-4 accent-brand-green" />
+                  <input
+                    type="radio"
+                    name="snowPlan"
+                    value="season"
+                    defaultChecked={initial.snowPlan === "season"}
+                    className="size-4 accent-brand-green"
+                  />
                   Season package
                 </label>
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-brand-navy">
@@ -188,25 +278,35 @@ export function QuoteForm({ services, snowPricing, turnstileSiteKey, result, def
 
         {isLawn ? (
           <div className="flex flex-col gap-4 rounded-xl bg-white/70 p-4 sm:p-5">
-            <p className="text-sm text-brand-navy/70">Optional — helps us size the first visit.</p>
+            <p className="text-sm text-brand-navy/70">Optional. It helps us size the first visit.</p>
             <Select label="Property size" name="lawnPropertySize" defaultValue="not-sure">
               <option value="not-sure">Not sure</option>
               <option value="Small">Small</option>
               <option value="Medium">Medium</option>
               <option value="Large">Large</option>
             </Select>
-            <Select label="Visit frequency" name="lawnFrequency" defaultValue="not-sure">
+            <Select label="Visit frequency" name="lawnFrequency" defaultValue={initial.lawnFrequency}>
               <option value="not-sure">Not sure</option>
               <option value="Weekly">Weekly</option>
               <option value="Bi-weekly">Bi-weekly</option>
               <option value="One-time cleanup">One-time cleanup</option>
             </Select>
+            {lawnPricing?.turfPrograms.length ? (
+              <Select label="Turf program" name="lawnTurfProgram" defaultValue={initial.turfProgram}>
+                <option value="not-sure">Not sure / none</option>
+                {lawnPricing.turfPrograms.map((program) => (
+                  <option key={program.id} value={program.name}>
+                    {program.name}, {program.price.toLocaleString("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 })}
+                  </option>
+                ))}
+              </Select>
+            ) : null}
           </div>
         ) : null}
 
         {isJunk ? (
           <div className="flex flex-col gap-4 rounded-xl bg-white/70 p-4 sm:p-5">
-            <p className="text-sm text-brand-navy/70">Optional — a photo by text still helps most. Tick what you can.</p>
+            <p className="text-sm text-brand-navy/70">Optional. A photo by text still helps most. Tick what you can.</p>
             <fieldset>
               <legend className="mb-2 block text-sm font-medium text-brand-navy">What needs hauling</legend>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -234,6 +334,7 @@ export function QuoteForm({ services, snowPricing, turnstileSiteKey, result, def
           label="Notes (optional)"
           name="message"
           rows={4}
+          defaultValue={initial.message}
           placeholder="Timing, access notes, or anything else we should know."
         />
       </fieldset>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { mediaSrcSet, mediaUrl, type Photo } from "../../lib/media";
 import { LinkButton, type ButtonVariant } from "../ui/Button";
+import { LazyVideo } from "../ui/lazy-video";
 
 export function ImageBlock({
   title,
@@ -33,18 +34,12 @@ export function ImageBlock({
   let media: ReactNode = null;
   if (video) {
     media = (
-      <video
+      <LazyVideo
         className={`${aspectClass} w-full object-cover`}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
+        src={video.src}
         poster={mediaUrl(video.poster.id, 960)}
-        aria-label={video.poster.alt}
-      >
-        <source src={video.src} type="video/mp4" />
-      </video>
+        label={video.poster.alt}
+      />
     );
   } else if (photo && hoverPhoto) {
     media = (

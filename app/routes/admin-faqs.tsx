@@ -1,9 +1,14 @@
 import { db } from "../db.server";
+import { clearsContentCache } from "../lib/content.server";
+import { requireAdmin } from "../lib/session.server";
 import { Form } from "react-router";
 import { Input, Textarea } from "../components/ui/Input";
 import { Button } from "../components/ui/Button";
 
-async function loader$6({}) {
+async function loader$6({
+  request
+}) {
+  await requireAdmin(request);
   return {
     faqs: await db.faq.findMany({
       orderBy: {
@@ -15,6 +20,7 @@ async function loader$6({}) {
 async function action$5({
   request
 }) {
+  await requireAdmin(request);
   const formData = await request.formData();
   const intent = String(formData.get("intent"));
   if (intent === "create") await db.faq.create({
@@ -49,4 +55,6 @@ function AdminFaqs({
 }
 
 export default AdminFaqs;
-export { action$5 as action, loader$6 as loader };
+const action = clearsContentCache(action$5);
+
+export { action, loader$6 as loader };

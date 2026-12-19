@@ -14,7 +14,7 @@ function urlEntry(loc: string, lastmod?: string, priority?: string) {
 
 async function loader() {
   const today = toLastmod(new Date());
-  const staticPages = ["/", "/about", "/services", "/services/lawn-care", "/services/snow-removal", "/services/junk-removal", "/faq", "/contact", "/blog", "/policies/privacy", "/policies/terms"];
+  const staticPages = ["/", "/about", "/services", "/services/lawn-care", "/services/snow-removal", "/services/junk-removal", "/services/spring-cleanup", "/services/fall-cleanup", "/services/fence-staining", "/faq", "/contact", "/blog", "/policies/privacy", "/policies/terms"];
   const guides = new Map(fallbackPosts.map((post) => [post.slug, toLastmod(post.publishedAt)]));
   if (isDatabaseAvailable()) {
     const db = tryDb();

@@ -19,7 +19,7 @@ async function loader({ params }: { params: { slug: string } }) {
 
 function meta({ loaderData }: { loaderData?: { post: { title: string; seoTitle?: string | null; seoDescription?: string | null; excerpt?: string | null; slug: string; coverImage?: string | null } } }) {
   const post = loaderData?.post;
-  if (!post) return [{ title: "Blog — Yearwise Services" }];
+  if (!post) return [{ title: "Blog | Yearwise Services" }];
   return buildMeta({
     title: post.seoTitle ?? post.title,
     description: post.seoDescription ?? post.excerpt ?? post.title,

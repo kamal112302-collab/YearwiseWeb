@@ -45,8 +45,8 @@ function meta({
 }) {
   const title = loaderData?.page?.title ?? "Policy";
   return buildMeta({
-    title: `${title} — Yearwise Services`,
-    description: `${title} for Yearwise Services property care in Thunder Bay.`,
+    title: `${title} | Yearwise Services`,
+    description: `${title} for Yearwise Services, the Thunder Bay crew for lawn care, snow removal, and junk hauling. How we handle quotes, visits, and your information.`,
     path: `/policies/${loaderData?.page?.slug ?? "privacy"}`
   });
 }

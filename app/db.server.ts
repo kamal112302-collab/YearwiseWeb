@@ -10,7 +10,7 @@ export function isServerlessRuntime() {
 export function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
-  // Prefer HTTP over WebSocket — more reliable in Vite SSR and Vercel.
+  // Prefer HTTP over WebSocket; more reliable in Vite SSR and Vercel.
   const adapter = new PrismaNeonHTTP(connectionString, {
     arrayMode: false,
     fullResults: true,
